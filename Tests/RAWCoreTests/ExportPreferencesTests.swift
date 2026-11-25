@@ -39,10 +39,14 @@ final class ExportPreferencesTests: XCTestCase {
             let url = ExportPreferences.resolve(directory: dir, baseName: "a", fileExtension: "jpg",
                                                 policy: .overwrite, reserved: reserved)
             try Data().write(to: url)
-            reserved.insert(url.path)
+            reserved.insert(ExportPreferences.reservationKey(url))
             names.append(url.lastPathComponent)
         }
         XCTAssertEqual(names, ["a.jpg", "a-2.jpg", "a-3.jpg"])
+        // 大文字と小文字だけ違う名前も、同じファイルとして避ける
+        let upper = ExportPreferences.resolve(directory: dir, baseName: "A", fileExtension: "jpg",
+                                              policy: .overwrite, reserved: reserved)
+        XCTAssertEqual(upper.lastPathComponent, "A-4.jpg")
         // 一括書き出しの前からあるファイルは、上書きの設定どおり上書きする
         let next = ExportPreferences.resolve(directory: dir, baseName: "a", fileExtension: "jpg", policy: .overwrite)
         XCTAssertEqual(next.lastPathComponent, "a.jpg")

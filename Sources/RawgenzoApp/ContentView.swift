@@ -37,8 +37,8 @@ struct ContentView: View {
                 .disabled(model.photo == nil)
             }
         }
-        .onChange(of: model.selection) { url in
-            model.open(url)
+        .onChange(of: model.selection) { _ in
+            model.selectionChanged()
         }
         .onChange(of: prefs.config.agent.enabled) { _ in
             model.updateAgentHosting()
@@ -73,7 +73,18 @@ struct FileListView: View {
                 .padding()
         } else {
             List(model.files, id: \.self, selection: $model.selection) { url in
-                FileRow(url: url, thumbnailSize: prefs.config.thumbnails.show ? prefs.config.thumbnails.size : nil)
+                // 複数選んでいるときは、どれを編集しているかを印で示す(選択の色だけでは分からない)
+                FileRow(url: url, thumbnailSize: prefs.config.thumbnails.show ? prefs.config.thumbnails.size : nil,
+                        isEditing: model.selection.count > 1 && model.photo?.url == url)
+            }
+            .contextMenu(forSelectionType: URL.self) { urls in
+                if urls.count >= 2 {
+                    Button("\(urls.count) 枚を書き出す…") {
+                        model.selection = urls
+                        model.batchExport.start()
+                    }
+                    .disabled(model.batchExport.isRunning || model.isExporting)
+                }
             }
         }
     }
@@ -83,6 +94,8 @@ struct FileRow: View {
     let url: URL
     /// nil = サムネイル非表示
     let thumbnailSize: ThumbnailSize?
+    /// 複数選んでいるうち、プレビューと調整パネルに出している写真か
+    var isEditing = false
 
     var body: some View {
         if let size = thumbnailSize {
@@ -106,9 +119,15 @@ struct FileRow: View {
     }
 
     private var name: some View {
-        Text(url.lastPathComponent)
-            .lineLimit(1)
-            .truncationMode(.middle)
+        HStack(spacing: 4) {
+            Text(url.lastPathComponent)
+                .lineLimit(1)
+                .truncationMode(.middle)
+            if isEditing {
+                Image(systemName: "slider.horizontal.3")
+                    .help("編集中の写真")
+            }
+        }
     }
 }
 
@@ -308,13 +327,14 @@ struct ExportNotice: View {
                     if model.lastExported == url { model.dismissExportNotice() }
                 }
             }
+            BatchExportNotice()
         }
         .animation(.easeOut(duration: 0.2), value: model.lastExported)
         .animation(.easeOut(duration: 0.2), value: model.isExporting)
     }
 }
 
-private struct NoticeStyle: ViewModifier {
+struct NoticeStyle: ViewModifier {
     func body(content: Content) -> some View {
         content
             .font(.callout)
