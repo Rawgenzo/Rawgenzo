@@ -28,6 +28,26 @@ final class ExportPreferencesTests: XCTestCase {
         XCTAssertEqual(over.lastPathComponent, "a.jpg")
     }
 
+    /// 一括書き出しで先に書いた名前は、上書きの設定でも避ける(全部が同じ名前だと最後の 1 枚しか残らない)
+    func testResolveAvoidsNamesWrittenInTheSameBatch() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        var reserved: Set<String> = []
+        var names: [String] = []
+        for _ in 0..<3 {
+            let url = ExportPreferences.resolve(directory: dir, baseName: "a", fileExtension: "jpg",
+                                                policy: .overwrite, reserved: reserved)
+            try Data().write(to: url)
+            reserved.insert(url.path)
+            names.append(url.lastPathComponent)
+        }
+        XCTAssertEqual(names, ["a.jpg", "a-2.jpg", "a-3.jpg"])
+        // 一括書き出しの前からあるファイルは、上書きの設定どおり上書きする
+        let next = ExportPreferences.resolve(directory: dir, baseName: "a", fileExtension: "jpg", policy: .overwrite)
+        XCTAssertEqual(next.lastPathComponent, "a.jpg")
+    }
+
     func testOldOrHandEditedConfigStillLoads() throws {
         let json = #"{"export": {"fileNameTemplate": "{date}_{name}", "directoryMode": "somethingNew"}, "other": 1}"#
         let c = try JSONDecoder().decode(SharedConfig.self, from: json.data(using: .utf8)!)

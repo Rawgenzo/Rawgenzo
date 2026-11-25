@@ -549,19 +549,16 @@ func runDevelop() {
             }
             photo.settings = settings
 
-            let image = try engine.pipeline.process(photo, options: RenderOptions(scale: scale))
-            let format: Exporter.Format = settings.hdr.extendedOutput ? .heifHDR : exportFormat
+            let prepared = try PreparedExport.make(
+                photo: photo, settings: settings, pipeline: engine.pipeline, looks: engine.looks,
+                template: template, format: exportFormat, sequence: sequence, options: RenderOptions(scale: scale))
+            let image = prepared.image
             let dir = outDir ?? shared.directory(for: url)
             try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-            let context = FileNameTemplate.Context(
-                sourceURL: url, metadata: photo.metadata, sequence: sequence,
-                lookName: settings.look.flatMap { engine.looks.look(id: $0.id)?.displayName },
-                outputSize: image.extent.size)
-            let baseName = try template.render(context)
-            let out = ExportPreferences.resolve(directory: dir, baseName: baseName,
-                                                fileExtension: format.fileExtension,
+            let out = ExportPreferences.resolve(directory: dir, baseName: prepared.baseName,
+                                                fileExtension: prepared.format.fileExtension,
                                                 policy: shared.conflictPolicy)
-            try exporter.write(image, to: out, format: format,
+            try exporter.write(image, to: out, format: prepared.format,
                                colorSpace: shared.outputColorSpace, quality: shared.quality)
             if template.usesSequence { sequence += 1 }
             if save { try engine.save(photo) }

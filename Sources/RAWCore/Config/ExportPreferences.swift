@@ -71,16 +71,22 @@ public struct ExportPreferences: Codable, Equatable, Sendable {
         URL(fileURLWithPath: (path as NSString).expandingTildeInPath, isDirectory: true)
     }
 
-    /// 同名ファイルがあったときの保存先を決める
+    /// 同名ファイルがあったときの保存先を決める。
+    /// - Parameter reserved: 同じ一括書き出しで既に書いたファイルのパス。上書きの設定でも、ここにある名前は避けて番号を付ける
+    ///   (テンプレートに写真ごとに変わる部分が無いと、全部が同じ名前になり最後の 1 枚しか残らないため)
     public static func resolve(directory: URL, baseName: String, fileExtension: String,
-                               policy: ConflictPolicy, fileManager: FileManager = .default) -> URL {
+                               policy: ConflictPolicy, reserved: Set<String> = [],
+                               fileManager: FileManager = .default) -> URL {
+        func taken(_ url: URL) -> Bool {
+            reserved.contains(url.path) || (policy == .addNumber && fileManager.fileExists(atPath: url.path))
+        }
         let first = directory.appendingPathComponent(baseName).appendingPathExtension(fileExtension)
-        guard policy == .addNumber, fileManager.fileExists(atPath: first.path) else { return first }
+        guard taken(first) else { return first }
         var n = 2
         while true {
             let candidate = directory.appendingPathComponent("\(baseName)-\(n)")
                 .appendingPathExtension(fileExtension)
-            if !fileManager.fileExists(atPath: candidate.path) { return candidate }
+            if !taken(candidate) { return candidate }
             n += 1
         }
     }

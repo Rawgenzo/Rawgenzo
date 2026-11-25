@@ -531,24 +531,21 @@ final class EditorModel: ObservableObject {
         }
 
         let settings = self.settings
-        let format: Exporter.Format = settings.hdr.extendedOutput ? .heifHDR : prefs.exportFormat
-        let lookName = settings.look.flatMap { engine.looks.look(id: $0.id)?.displayName }
         let sequence = prefs.nextSequence
         let job = RenderJob(photo: photo, pipeline: engine.pipeline)
+        let looks = engine.looks
         isExporting = true
 
         // 画像の組み立て(デコーダはプレビューと同じキューでしか触らない)
         renderQueue.async { [weak self] in
             let photo = job.photo
             do {
-                let image = try job.pipeline.process(photo, settings: settings, options: RenderOptions())
-                let context = FileNameTemplate.Context(
-                    sourceURL: photo.url, metadata: photo.metadata, exportDate: Date(),
-                    sequence: sequence, lookName: lookName, outputSize: image.extent.size)
-                let baseName = try template.render(context)
+                let prepared = try PreparedExport.make(
+                    photo: photo, settings: settings, pipeline: job.pipeline, looks: looks,
+                    template: template, format: prefs.exportFormat, sequence: sequence)
                 Task { @MainActor [weak self] in
-                    self?.chooseDestinationAndWrite(photo: photo, image: image, baseName: baseName,
-                                                    format: format, prefs: prefs, sequence: sequence,
+                    self?.chooseDestinationAndWrite(photo: photo, image: prepared.image, baseName: prepared.baseName,
+                                                    format: prepared.format, prefs: prefs, sequence: sequence,
                                                     forceDialog: forceDialog)
                 }
             } catch {
