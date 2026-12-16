@@ -306,17 +306,14 @@ final class EditorModel: ObservableObject {
     }
 
     func load(folder url: URL) {
-        // 今の写真の調整を保存できなければ、フォルダを替えない(替えると、保存していない調整が消える)
-        guard flushSave() else {
-            errorMessage = (errorMessage ?? "") + "\nフォルダを開かずに、今の写真のままにしました。"
-            return
-        }
+        guard saveOrConfirmDiscard(action: "フォルダを開く") else { return }
         do {
             files = try engine.listCandidates(in: url)
             folder = url
             AppConfigStore.shared.config.lastFolder = url.path
             selection = Set(files.prefix(1))
             open(files.first)   // 起動直後は onChange が呼ばれないので直接開く
+            confirmedSelection = selection
         } catch {
             errorMessage = "フォルダを読めません: \(error.localizedDescription)"
         }
@@ -324,19 +321,33 @@ final class EditorModel: ObservableObject {
 
     /// 一覧の選び方が変わったとき、編集する写真を決めて開く(決め方は EditingPhoto)
     func selectionChanged() {
-        open(EditingPhoto.choose(selected: selection, current: photo?.url, order: files))
-    }
-
-    func open(_ url: URL?) {
-        if let url, photo?.url == url { return }   // 同じ写真を開き直さない
-        // 今の写真の調整を保存できなければ、切り替えない。切り替えると、保存していない調整が次の写真の値で消えた
-        // (Codex のレビューで見つかった。2026-12-16)。一覧の選択も今の写真に戻す
-        guard flushSave() else {
-            errorMessage = (errorMessage ?? "") + "\n写真を切り替えずに、今の写真のままにしました。"
-            if let current = photo?.url { selection = [current] }
+        guard open(EditingPhoto.choose(selected: selection, current: photo?.url, order: files)) else {
+            selection = confirmedSelection   // 切り替えを取りやめたので、一覧の選択も前に戻す(複数選択も保つ)
             return
         }
-        guard let url else { photo = nil; preview = nil; return }
+        confirmedSelection = selection
+    }
+
+    /// 最後に写真を切り替えられたときの一覧の選択(切り替えを取りやめたときの戻り先)
+    private var confirmedSelection: Set<URL> = []
+
+    /// 今の写真の調整を保存する。保存できなければ、保存せずに進めるかを聞く。進めるなら true。
+    /// 以前は保存の失敗を無視して切り替え、保存していない調整が次の写真の値で消えた(Codex のレビューで見つかった。2026-12-16)。
+    /// 切り替えを止めるだけだと、書き込めないフォルダでは写真を替えられなくなる(同じレビュー)ので、利用者に選ばせる
+    private func saveOrConfirmDiscard(action: String) -> Bool {
+        guard !flushSave() else { return true }
+        let reason = errorMessage
+        errorMessage = nil   // 下のダイアログで知らせるので、ウインドウのエラー表示は出さない
+        guard SaveFailureAlert.confirmDiscard(reason: reason, action: action) else { return false }
+        if let photo { settings = photo.settings }   // 捨てた調整を「未保存」のまま残さない
+        return true
+    }
+
+    /// 写真を開く。今の写真の調整を保存できず、利用者が切り替えを取りやめたら false
+    @discardableResult func open(_ url: URL?) -> Bool {
+        if let url, photo?.url == url { return true }   // 同じ写真を開き直さない
+        guard saveOrConfirmDiscard(action: "切り替える") else { return false }
+        guard let url else { photo = nil; preview = nil; return true }
         do {
             let p = try engine.open(url)
             endShowingOriginal()
@@ -352,6 +363,7 @@ final class EditorModel: ObservableObject {
             preview = nil
             errorMessage = "\(error)"
         }
+        return true
     }
 
     // MARK: - 描画
