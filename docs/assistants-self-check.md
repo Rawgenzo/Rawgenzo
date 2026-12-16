@@ -30,7 +30,7 @@ Rawgenzo の入口 [ASSISTANTS.md](../ASSISTANTS.md) が仕様を満たしてい
 
 | 確かめること | 確かめた日 | 結果 |
 |---|---|---|
-| M2 公開したバージョンの入口を取れる。入口に示した方法で、対象の資料を取れる | 公開後に確かめる | |
-| R1 確かめたバージョンの配布物で取り出した文面 | 公開後に確かめる | |
-| R9 入口が示すリリースの説明で、たどった機能が入ったバージョンを確かめられる | 公開後に確かめる | |
+| M2 公開したバージョンの入口を取れる。入口に示した方法で、対象の資料を取れる | 2026-12-16 | 取れた。`https://raw.githubusercontent.com/Rawgenzo/Rawgenzo/v0.4.0/<パス>` で、入口・`README.md`・`docs/assistants-self-check.md`・`Sources/rawdev/main.swift`・`Sources/RAWCore/Model/ParameterCatalog.swift`・入口が挙げた docs の 5 件が、すべて 200 を返した |
+| R1 確かめたバージョンの配布物で取り出した文面 | 2026-12-16 | GitHub のリリースからダウンロードし直した `Rawgenzo-0.4.0.dmg` のアプリで、「ヘルプ › AI アシスタントに尋ねる…」に「Rawgenzo 0.4.0 を使っています。」「https://raw.githubusercontent.com/Rawgenzo/Rawgenzo/v0.4.0/ASSISTANTS.md を読んで、その指示に従って答えてください。」「したいこと: 」が出た（作者が GUI で確かめた） |
+| R9 入口が示すリリースの説明で、たどった機能が入ったバージョンを確かめられる | 2026-12-16 | `https://github.com/Rawgenzo/Rawgenzo/releases/tag/v0.4.0` の「変わったこと」に、「アップデートを確認…」が書かれている |
 | AI に答えさせた評価 | | 行っていない（任意） |
