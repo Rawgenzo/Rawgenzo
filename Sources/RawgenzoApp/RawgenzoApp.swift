@@ -16,10 +16,13 @@ struct RawgenzoApp: App {
                 .environmentObject(prefs)
                 .environmentObject(model.batchExport)
                 .frame(minWidth: 1100, minHeight: 700)
+                // 入れ替えを待たせる条件(書き出し)と、終了前の保存に使う
+                .onAppear { UpdateController.shared.model = model }
         }
         .commands {
             CommandGroup(replacing: .appInfo) {
                 Button("Rawgenzo について") { AboutPanel.show() }
+                CheckForUpdatesMenuItem()
             }
             // 「Rawgenzo ヘルプ」(押してもヘルプが無いと出るだけ)の代わりに、AI アシスタントへの頼み方を出す
             CommandGroup(replacing: .help) {
@@ -67,6 +70,12 @@ struct RawgenzoApp: App {
         }
         .windowResizability(.contentSize)
 
+        // 「アップデートを確認…」: メニューから開いたときだけ
+        Window("アップデート", id: UpdateView.windowID) {
+            UpdateView(updater: UpdateController.shared)
+        }
+        .windowResizability(.contentSize)
+
         Settings {
             SettingsView()
                 .environmentObject(model)
@@ -85,11 +94,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if Bundle.main.bundleURL.pathExtension == "app", let exe = Bundle.main.executableURL {
             try? MCPConfigFile.ensure(rawdev: exe.deletingLastPathComponent().appendingPathComponent("rawdev"))
         }
+        UpdateController.shared.removeLeftovers()
+    }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        // 終了が決まったところで、アップデートなら入れ替える。入れ替えられなければ終了を取りやめる(理由はウインドウに出す)
+        UpdateController.shared.swapForInstall() ? .terminateNow : .terminateCancel
     }
 
     func applicationWillTerminate(_ notification: Notification) {
         // 保存待ちの設定を確実に書き出す
         AppConfigStore.shared.saveNow()
+        UpdateController.shared.finishAtQuit()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
