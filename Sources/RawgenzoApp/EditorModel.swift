@@ -306,6 +306,11 @@ final class EditorModel: ObservableObject {
     }
 
     func load(folder url: URL) {
+        // 今の写真の調整を保存できなければ、フォルダを替えない(替えると、保存していない調整が消える)
+        guard flushSave() else {
+            errorMessage = (errorMessage ?? "") + "\nフォルダを開かずに、今の写真のままにしました。"
+            return
+        }
         do {
             files = try engine.listCandidates(in: url)
             folder = url
@@ -324,7 +329,13 @@ final class EditorModel: ObservableObject {
 
     func open(_ url: URL?) {
         if let url, photo?.url == url { return }   // 同じ写真を開き直さない
-        flushSave()
+        // 今の写真の調整を保存できなければ、切り替えない。切り替えると、保存していない調整が次の写真の値で消えた
+        // (Codex のレビューで見つかった。2026-12-16)。一覧の選択も今の写真に戻す
+        guard flushSave() else {
+            errorMessage = (errorMessage ?? "") + "\n写真を切り替えずに、今の写真のままにしました。"
+            if let current = photo?.url { selection = [current] }
+            return
+        }
         guard let url else { photo = nil; preview = nil; return }
         do {
             let p = try engine.open(url)

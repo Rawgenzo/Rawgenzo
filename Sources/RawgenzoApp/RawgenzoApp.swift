@@ -17,7 +17,10 @@ struct RawgenzoApp: App {
                 .environmentObject(model.batchExport)
                 .frame(minWidth: 1100, minHeight: 700)
                 // 入れ替えを待たせる条件(書き出し)と、終了前の保存に使う
-                .onAppear { UpdateController.shared.model = model }
+                .onAppear {
+                    UpdateController.shared.model = model
+                    appDelegate.model = model
+                }
         }
         .commands {
             CommandGroup(replacing: .appInfo) {
@@ -87,6 +90,9 @@ struct RawgenzoApp: App {
 /// `swift run` で起動したときにもDockに出て前面に来るようにする
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    /// 終了する前に、保存待ちの調整を書き出すため
+    weak var model: EditorModel?
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
@@ -98,8 +104,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        // 終了が決まったところで、アップデートなら入れ替える。入れ替えられなければ終了を取りやめる(理由はウインドウに出す)
-        UpdateController.shared.swapForInstall() ? .terminateNow : .terminateCancel
+        // 終了が決まったところで、アップデートなら入れ替える。入れ替えられなければ終了を取りやめる(理由はウインドウに出す)。
+        // 入れ替えるときは、その中で調整を保存してある
+        guard UpdateController.shared.swapForInstall() else { return .terminateCancel }
+        // 保存待ち(最後に動かしてから 0.6 秒)の調整を書き出す。以前は書き出さずに終了し、最後の調整が消えていた
+        guard let model, !model.flushSave() else { return .terminateNow }
+        return Self.confirmQuitWithoutSaving(model.errorMessage) ? .terminateNow : .terminateCancel
+    }
+
+    /// 調整を保存できなかったとき、保存せずに終了するかを聞く
+    private static func confirmQuitWithoutSaving(_ reason: String?) -> Bool {
+        let alert = NSAlert()
+        alert.messageText = "調整を保存できませんでした"
+        alert.informativeText = (reason.map { "\($0)\n\n" } ?? "") + "このまま終了すると、保存していない調整は消えます。"
+        alert.alertStyle = .warning
+        alert.addButton(withTitle: "キャンセル")
+        alert.addButton(withTitle: "保存せずに終了")
+        return alert.runModal() == .alertSecondButtonReturn
     }
 
     func applicationWillTerminate(_ notification: Notification) {
