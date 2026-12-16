@@ -42,12 +42,13 @@ final class UpdateController: ObservableObject {
     private var installRequested = false
 
     var currentVersion: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?" }
-    var installed: URL { Bundle.main.bundleURL }
+    /// 実際のパスで扱う(場所を確かめたパスと、入れ替えるパスをそろえる。末尾がリンクなら、リンクを入れ替えてしまう)
+    var installed: URL { Bundle.main.bundleURL.resolvingSymlinksInPath() }
 
     /// 署名は動いているあいだ変わらないので、一度だけ確かめる
     private static let isDeveloperID = AppUpdate.runningIsDeveloperID()
     /// 起動したときのアプリの実体。入れ替えるのはこれだけ(あとから別の方法で入れ替えられたものは触らない)
-    private static let launchedBundle = AppUpdate.fileID(Bundle.main.bundleURL)
+    private static let launchedBundle = AppUpdate.fileID(Bundle.main.bundleURL.resolvingSymlinksInPath())
 
     /// このアプリが自分を入れ替えられない理由(確かめることと、リリースのページを開くことはできる)
     var installBlocker: String? {
@@ -101,6 +102,7 @@ final class UpdateController: ObservableObject {
 
     // MARK: - 落として、確かめて、隣に置く
 
+    /// 40 行を少し超えるが、取り消しの確かめ(attempt)と段ごとの失敗の扱いを 1 か所で読めるよう、分けない
     func downloadAndStage(_ release: AppUpdate.Release) {
         guard installBlocker == nil else { return }
         let id = UUID()
@@ -276,7 +278,9 @@ final class UpdateController: ObservableObject {
             return false
         }
         self.staged = nil
-        replaced = staged   // ここにあるのは古いアプリ
+        // ここにあるのは古いアプリ。隣に置くときの名前のままだと、落ちたとき次の起動で消されるので、すぐ分かる名前に変える
+        let old = installed.deletingLastPathComponent().appendingPathComponent("Rawgenzo (古い \(currentVersion)).app")
+        replaced = (try? FileManager.default.moveItem(at: staged, to: old)) != nil ? old : staged
         return true
     }
 
@@ -290,10 +294,7 @@ final class UpdateController: ObservableObject {
         guard let replaced else { return }
         // 古いアプリをゴミ箱に移せなくても、新しいアプリは開く
         Self.relaunch(installed)
-        // ゴミ箱で分かる名前にする(隣に置くときの名前は「.」で始まる)。移せなくても、次の起動で消されない名前で残す
-        let old = installed.deletingLastPathComponent().appendingPathComponent("Rawgenzo (古い \(currentVersion)).app")
-        let named = (try? FileManager.default.moveItem(at: replaced, to: old)) != nil ? old : replaced
-        try? FileManager.default.trashItem(at: named, resultingItemURL: nil)
+        try? FileManager.default.trashItem(at: replaced, resultingItemURL: nil)
     }
 
     /// このプロセスが終わってから app を開く(切り離したシェルで待つ)。1 分で諦める

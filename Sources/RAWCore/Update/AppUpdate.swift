@@ -7,15 +7,15 @@ import Security
 /// 起動時や一定の間隔では確かめない。HanaLima・Kagitaba と同じ作り(Kagitaba の確かめを元にした)。
 /// ファイルの置き換え・後片付けは AppUpdateFiles.swift。
 public enum AppUpdate {
-    public static let repository = "Rawgenzo/Rawgenzo"
+    static let repository = "Rawgenzo/Rawgenzo"
     static let latestURL = URL(string: "https://api.github.com/repos/\(repository)/releases/latest")!
-    public static let bundleIdentifier = "io.github.rawgenzo.Rawgenzo"
+    static let bundleIdentifier = "io.github.rawgenzo.Rawgenzo"
     /// URLSession の既定の User-Agent はアプリの名前とビルド番号を含むので、固定の値を送る
     static let userAgent = "Rawgenzo-update-check"
     /// 一回の確認で読む応答の上限。リリースの JSON はふつう数十キロバイトに収まる
     static let responseLimit = 1 << 20
     /// 受け付ける DMG の大きさの上限。0.3.0 の DMG は 4 MB ほど
-    public static let dmgLimit: Int64 = 200 << 20
+    static let dmgLimit: Int64 = 200 << 20
 
     public struct Failure: Error, LocalizedError, Equatable {
         public let message: String
@@ -27,7 +27,7 @@ public enum AppUpdate {
 
     /// major.minor.patch(頭の "v" は外す)。数として比べる(0.10.0 > 0.9.12)。それ以外の形はバージョンとして扱わない
     public struct Version: Comparable, CustomStringConvertible, Sendable {
-        public let parts: [Int]
+        let parts: [Int]
         public init?(_ text: String) {
             let trimmed = text.hasPrefix("v") ? String(text.dropFirst()) : text
             let pieces = trimmed.split(separator: ".", omittingEmptySubsequences: false)
@@ -55,7 +55,7 @@ public enum AppUpdate {
             public let url: URL
             public let size: Int64
             /// 小文字の 16 進
-            public let sha256: String
+            let sha256: String
         }
 
         public static func == (a: Release, b: Release) -> Bool { a.version == b.version && a.dmg == b.dmg }
@@ -81,8 +81,10 @@ public enum AppUpdate {
             throw Failure("最新のリリースのタグが想定外の形です(\(raw.tag_name))。")
         }
         let name = "Rawgenzo-\(version).dmg"
-        // ページはタグの文字ではなく、確かめたバージョンから組み立てる
-        let page = URL(string: "https://github.com/\(repository)/releases/tag/v\(version)")!
+        // ページはタグの文字ではなく、確かめたバージョンから組み立てる(数字とドットだけなので URL にできる)
+        guard let page = URL(string: "https://github.com/\(repository)/releases/tag/v\(version)") else {
+            throw Failure("最新のリリースのページの URL を作れません。")
+        }
         let matches = raw.assets.filter { $0.name == name }
         guard matches.count == 1, let asset = matches.first else { throw Failure("最新のリリースに \(name) がありません。") }
         guard let url = URL(string: asset.browser_download_url), isGitHub(url), asset.size > 0, asset.size <= dmgLimit else {
@@ -163,13 +165,14 @@ public enum AppUpdate {
     static let appRequirement = developerID + #" and identifier "\#(bundleIdentifier)""#
     static let rawdevRequirement = developerID + #" and identifier "rawdev""#
 
-    /// 動いているアプリが、作者の Developer ID で署名した Rawgenzo か(アドホック署名や swift run のビルドは false)
+    /// 動いているアプリが、作者の Developer ID で署名した Rawgenzo か(アドホック署名や swift run のビルドは false)。
+    /// ディスクのファイルではなく、動いているコードを確かめる(起動したあとでファイルを差し替えられても惑わされない)
     public static func runningIsDeveloperID() -> Bool {
         var code: SecCode?
-        guard SecCodeCopySelf([], &code) == errSecSuccess, let code else { return false }
-        var staticCode: SecStaticCode?
-        guard SecCodeCopyStaticCode(code, [], &staticCode) == errSecSuccess, let staticCode else { return false }
-        return (try? check(code: staticCode, requirement: appRequirement, flags: [])) != nil
+        var requirement: SecRequirement?
+        guard SecCodeCopySelf([], &code) == errSecSuccess, let code,
+              SecRequirementCreateWithString(appRequirement as CFString, [], &requirement) == errSecSuccess, let requirement else { return false }
+        return SecCodeCheckValidity(code, [], requirement) == errSecSuccess
     }
 
     /// DMG が作者の Developer ID で署名され、公証されているか。DMG の署名はイメージ全体に掛かるので、中のアプリも公証されたもの
@@ -189,7 +192,12 @@ public enum AppUpdate {
         guard let text = info?["CFBundleShortVersionString"] as? String, Version(text) == expected else {
             throw Failure("新しいアプリのバージョンが \(expected) ではありません。")
         }
-        if let minimum = info?["LSMinimumSystemVersion"] as? String {
+        // 配布するアプリは Apple シリコン用だけ(make-app.sh の --arch arm64)。作り違えたアプリに入れ替えない
+        guard Bundle(url: app)?.executableArchitectures?.contains(NSNumber(value: NSBundleExecutableArchitectureARM64)) == true else {
+            throw Failure("新しいアプリに Apple シリコン用の実行形式がありません。")
+        }
+        guard let minimum = info?["LSMinimumSystemVersion"] as? String else { throw Failure("新しいアプリが求める macOS のバージョンが書かれていません。") }
+        do {
             let numbers = minimum.split(separator: ".", omittingEmptySubsequences: false).map { Int($0) }
             guard (1...3).contains(numbers.count), !numbers.contains(nil) else { throw Failure("新しいアプリが求める macOS のバージョンを読めません(\(minimum))。") }
             let parts = numbers.compactMap { $0 } + [0, 0]
@@ -200,7 +208,7 @@ public enum AppUpdate {
     }
 
     /// アプリに同梱の rawdev(CLI 兼 MCP サーバー)
-    public static func rawdev(in app: URL) -> URL { app.appendingPathComponent("Contents/MacOS/rawdev") }
+    static func rawdev(in app: URL) -> URL { app.appendingPathComponent("Contents/MacOS/rawdev") }
 
     /// アプリと同梱の rawdev の cdhash。写したもの・入れ替える直前のものが、確かめたものと同じかを比べる。
     /// rawdev も比べるのは、同じ署名の別の rawdev に差し替えても、外側のアプリの署名は通ることがあるため(Codex の指摘)

@@ -16,9 +16,17 @@ struct UpdateView: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
+    /// 状態ごとの表示を 1 つの switch に並べる(40 行を超えるが、状態と表示の対応を一目で見られるようにする)
     @ViewBuilder private var content: some View {
         switch updater.phase {
-        case .idle, .checking:
+        case .idle:
+            // 「ウインドウ」メニューから開いたときは、まだ確かめていない(起動時には問い合わせない)
+            Text("GitHub で公開中の最新のバージョンを確かめます。")
+            buttons {
+                Button("閉じる", action: close)
+                Button("確かめる") { updater.check() }.keyboardShortcut(.defaultAction)
+            }
+        case .checking:
             HStack(spacing: 10) {
                 ProgressView().controlSize(.small)
                 Text("GitHub で公開中のバージョンを確かめています…")
