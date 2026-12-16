@@ -5,6 +5,26 @@ Apple Silicon の Mac でネイティブに動く RAW 現像ソフトです。
 - 公式ページ: https://rawgenzo.github.io
 - ソースコード: https://github.com/Rawgenzo/Rawgenzo
 
+## 使い方を AI アシスタントに尋ねる
+
+Rawgenzo には、通読するマニュアルがありません。使い方は、お使いの AI アシスタントに尋ねてください。
+アプリのメニュー「ヘルプ › AI アシスタントに尋ねる…」を選ぶと、AI アシスタントに渡す文面が出ます。
+「文面をコピー」でコピーし、最後の行にしたいことを書き足して渡します。
+
+アプリを使わずに尋ねるときは、次の 3 つを AI アシスタントに渡します。
+
+- 入口の URL: `https://raw.githubusercontent.com/Rawgenzo/Rawgenzo/v<バージョン>/ASSISTANTS.md`(バージョンは「Rawgenzo › Rawgenzo について」に出ます)
+- 使っているバージョン
+- したいこと
+
+AI アシスタントは、入口の [ASSISTANTS.md](ASSISTANTS.md) の指示に従い、そのバージョンの資料を読んで答えます。
+Web のページを読める AI アシスタントで使ってください。
+
+このプロジェクトは、ASSISTANTS.md 仕様 1.0(`https://github.com/izawa/assistants.md/blob/v1.0/SPEC.ja.md`)に準拠しています。
+作者がバージョン 0.3.0 の GUI(日本語の表示)とコマンドラインツール `rawdev` を対象に確かめました。
+入口は `https://raw.githubusercontent.com/Rawgenzo/Rawgenzo/main/ASSISTANTS.md`、確かめた記録は [docs/assistants-self-check.md](docs/assistants-self-check.md) です。
+推奨の要件のうち R1・R2・R5・R6・R8・R9 を満たしています。
+
 ## 特徴
 
 - Apple Silicon ネイティブ。デコードは macOS の Core Image、補正処理の一部は Metal で行う

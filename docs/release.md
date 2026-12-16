@@ -22,7 +22,12 @@
    機能を足したら `0.x` を 1 つ上げ、不具合を直しただけなら `0.x.y` の `y` を上げる。書き換えだけなら上げない。
    ビルド番号はコミット数から自動で決まる。
 2. **ビルドとテストを通す。** `RAW_SAMPLE_DIR=RAWsample swift test` の終了コードが 0 であること。
-3. **DMG を作る。** 作業ツリーにコミットしていない変更があると止まる。
+3. **AI アシスタント向けの入口を確かめる。** タグに入るので、DMG を作る前に直してコミットする。
+   - `ASSISTANTS.md` の 1 章のバージョンの説明、3 章の作っていない機能、5 章の索引が、このバージョンと合っているか見る
+   - `docs/assistants-self-check.md` を、このバージョンで確かめ直して書き換える(製品のバージョン、確かめた日、たどった例)
+   - README の準拠の宣言のバージョンを書き換える
+   - `ASSISTANTS.md` を足した最初のバージョンは 0.3.0(`AssistantGuide.firstTaggedVersion`)。この値は変えない
+4. **DMG を作る。** 作業ツリーにコミットしていない変更があると止まる。
    ```sh
    ./scripts/release.sh
    ```
@@ -32,27 +37,30 @@
    背景やアイコンの絵は `Resources/DMG/*.svg` が元で、直したら `scripts/make_dmg_art.sh` で画像を作り直してコミットする。
    公証は数分かかる。終わると `build/Rawgenzo-<版>.dmg` と、その SHA-256 が表示される。
    Apple に送らずに署名までを試すときは `--no-notarize` を付ける。
-4. **タグを付けて push する。** タグは DMG を作ったコミットに付ける。
+5. **タグを付けて push する。** タグは DMG を作ったコミットに付ける。
    ```sh
    git tag -a v<版> -m "Rawgenzo <版>"
    git push origin main v<版>
    ```
-5. **リリースを下書きで作る。**
+6. **リリースを下書きで作る。**
    ```sh
    gh release create v<版> build/Rawgenzo-<版>.dmg --draft --verify-tag --title "Rawgenzo <版>" --notes-file <本文のファイル>
    ```
    下書きの URL(`…/releases/tag/untagged-…`)は、本文を書き換えるたびに変わる。見つからないときは Releases の一覧から開く。
-6. **見てから公開する。** GitHub の画面で「Publish release」を押すか、次を実行する。
+7. **見てから公開する。** GitHub の画面で「Publish release」を押すか、次を実行する。
    ```sh
    gh release edit v<版> --draft=false --latest
    ```
-7. **公開したものを確かめる。** ダウンロードし直して、次の 3 つを見る。
+8. **公開したものを確かめる。** ダウンロードし直して、次の 3 つを見る。
    ```sh
    shasum -a 256 Rawgenzo-<版>.dmg              # 本文の値と同じ
    xcrun stapler validate Rawgenzo-<版>.dmg     # The validate action worked!
    spctl -a -t open --context context:primary-signature -v Rawgenzo-<版>.dmg   # source=Notarized Developer ID
    ```
    ブラウザでダウンロードした DMG を開き、警告なしに起動することも確かめる(curl で落とすと隔離属性が付かないので、この確かめにならない)。
+9. **入口の公開後の確認を記録する。** 公開した DMG のアプリで「ヘルプ › AI アシスタントに尋ねる…」の文面を取り出し、
+   文面の URL(タグ `v<版>` の `ASSISTANTS.md`)と、入口が読ませる資料をタグから取れることを確かめる。
+   結果は main の `docs/assistants-self-check.md` の「公開したあとに足す確認」に足す。公開したタグは書き換えない。
 
 ## リリース本文のひな形
 
