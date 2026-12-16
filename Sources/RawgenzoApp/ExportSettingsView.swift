@@ -23,7 +23,7 @@ struct ExportSettingsView: View {
                             Text(prefs.config.export.fixedDirectory.map(Self.tilde) ?? "未選択")
                                 .lineLimit(1).truncationMode(.middle)
                                 .foregroundStyle(.secondary)
-                            Button("選択…") { chooseFixedDirectory() }
+                            Button("選択…") { afterViewUpdate { chooseFixedDirectory() } }
                         }
                     }
                 case .lastUsed:

@@ -30,6 +30,10 @@ final class BatchExportController: ObservableObject {
 
     /// 書き出しを始める。対象は一覧の並び順にする
     func start() {
+        afterViewUpdate { [weak self] in self?.begin() }   // 保存先のパネルを開くことがあるので
+    }
+
+    private func begin() {
         guard !isRunning, !model.isExporting else { return }
         let urls = model.files.filter(model.selection.contains)
         guard !urls.isEmpty else { return }
