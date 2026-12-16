@@ -6,19 +6,18 @@ import Foundation
 /// 配布したビルド(作者の Developer ID で署名したもの)で入口のあるバージョンは、そのバージョンのタグの入口を指す。
 /// ほか(自分でビルドしたもの・署名を確かめられないもの・読めないバージョン)は main の入口を指す。
 public enum AssistantGuide {
-    static let repository = "Rawgenzo/Rawgenzo"
     /// `ASSISTANTS.md` が入った最初のタグ
     static let firstTaggedVersion = "0.3.0"
 
     /// 入口を読むタグ(`v<バージョン>`)か `main`
     static func ref(version: String?, released: Bool) -> String {
-        guard released, let version, let parsed = numbers(version),
-              let first = numbers(firstTaggedVersion), !parsed.lexicographicallyPrecedes(first) else { return "main" }
-        return "v\(version)"
+        guard released, let version, let parsed = AppUpdate.Version(version),
+              let first = AppUpdate.Version(firstTaggedVersion), parsed >= first else { return "main" }
+        return "v\(parsed)"
     }
 
     static func entryURL(version: String?, released: Bool) -> String {
-        "https://raw.githubusercontent.com/\(repository)/\(ref(version: version, released: released))/ASSISTANTS.md"
+        "https://raw.githubusercontent.com/\(AppUpdate.repository)/\(ref(version: version, released: released))/ASSISTANTS.md"
     }
 
     /// AI アシスタントに渡す文面。最後の行に、利用者がしたいことを書き足す
@@ -34,16 +33,4 @@ public enum AssistantGuide {
             + "\(url) を読んで、その指示に従い、main の資料から答えてください。\n\nしたいこと: "
     }
 
-    /// "0.3.0" → [0, 3, 0]。数字とドットでないもの("0.+3"、"0.3.0-beta" など)は nil
-    private static func numbers(_ version: String) -> [Int]? {
-        let parts = version.split(separator: ".", omittingEmptySubsequences: false)
-        guard !parts.isEmpty, parts.allSatisfy({ !$0.isEmpty && $0.allSatisfy(\.isASCIIDigit) }) else { return nil }
-        let values = parts.compactMap { Int($0) }
-        // Int に収まらない桁は compactMap で落ちるので、数が減ったら読めないものとして扱う
-        return values.count == parts.count ? values : nil
-    }
-}
-
-private extension Character {
-    var isASCIIDigit: Bool { ("0"..."9").contains(self) }
 }
