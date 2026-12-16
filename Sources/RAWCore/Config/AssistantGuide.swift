@@ -2,7 +2,7 @@ import Foundation
 
 /// 利用者の AI アシスタントに渡す頼み方の文面(「ヘルプ › AI アシスタントに尋ねる…」)。
 ///
-/// 文面は、AI アシスタント向けの入口 `ASSISTANTS.md`(ASSISTANTS.md 仕様 1.0)の URL を指す。
+/// 文面は、AI アシスタント向けの入口 `ASSISTANTS.md`(ASSISTANTS.md 仕様 1.1)の URL を指す。
 /// 配布したビルド(作者の Developer ID で署名したもの)で入口のあるバージョンは、そのバージョンのタグの入口を指す。
 /// ほか(自分でビルドしたもの・署名を確かめられないもの・読めないバージョン)は main の入口を指す。
 public enum AssistantGuide {
