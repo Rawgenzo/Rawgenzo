@@ -71,19 +71,29 @@ public struct ExportPreferences: Codable, Equatable, Sendable {
         URL(fileURLWithPath: (path as NSString).expandingTildeInPath, isDirectory: true)
     }
 
-    /// 同名ファイルがあったときの保存先を決める
+    /// 同名ファイルがあったときの保存先を決める。
+    /// - Parameter reserved: 同じ一括書き出しで既に書いたファイルのパス(`reservationKey`)。上書きの設定でも、ここにある名前は
+    ///   避けて番号を付ける(テンプレートに写真ごとに変わる部分が無いと、全部が同じ名前になり最後の 1 枚しか残らないため)
     public static func resolve(directory: URL, baseName: String, fileExtension: String,
-                               policy: ConflictPolicy, fileManager: FileManager = .default) -> URL {
+                               policy: ConflictPolicy, reserved: Set<String> = [],
+                               fileManager: FileManager = .default) -> URL {
+        func taken(_ url: URL) -> Bool {
+            reserved.contains(reservationKey(url)) || (policy == .addNumber && fileManager.fileExists(atPath: url.path))
+        }
         let first = directory.appendingPathComponent(baseName).appendingPathExtension(fileExtension)
-        guard policy == .addNumber, fileManager.fileExists(atPath: first.path) else { return first }
+        guard taken(first) else { return first }
         var n = 2
         while true {
             let candidate = directory.appendingPathComponent("\(baseName)-\(n)")
                 .appendingPathExtension(fileExtension)
-            if !fileManager.fileExists(atPath: candidate.path) { return candidate }
+            if !taken(candidate) { return candidate }
             n += 1
         }
     }
+
+    /// 書いたファイルを覚えるときの鍵。Mac の保存先は普通、大文字と小文字を区別しないので、
+    /// Photo.jpg と photo.jpg を同じファイルとして扱う
+    public static func reservationKey(_ url: URL) -> String { url.path.lowercased() }
 
     // 項目が増えても古い設定ファイルを読めるよう、欠けた項目は既定値で補う
     private enum CodingKeys: String, CodingKey {

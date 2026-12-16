@@ -34,7 +34,8 @@ final class EditorModel: ObservableObject {
 
     @Published var folder: URL?
     @Published var files: [URL] = []
-    @Published var selection: URL?
+    /// 一覧で選んでいる写真(一括書き出しの対象)。編集するのはこのうち 1 枚(photo)
+    @Published var selection: Set<URL> = []
     @Published private(set) var photo: Photo?
     @Published private(set) var preview: CGImage?
     /// 表示しているプレビューのヒストグラム(調整パネルの一番上)
@@ -309,11 +310,16 @@ final class EditorModel: ObservableObject {
             files = try engine.listCandidates(in: url)
             folder = url
             AppConfigStore.shared.config.lastFolder = url.path
-            selection = files.first
-            open(selection)   // 起動直後は onChange が呼ばれないので直接開く
+            selection = Set(files.prefix(1))
+            open(files.first)   // 起動直後は onChange が呼ばれないので直接開く
         } catch {
             errorMessage = "フォルダを読めません: \(error.localizedDescription)"
         }
+    }
+
+    /// 一覧の選び方が変わったとき、編集する写真を決めて開く(決め方は EditingPhoto)
+    func selectionChanged() {
+        open(EditingPhoto.choose(selected: selection, current: photo?.url, order: files))
     }
 
     func open(_ url: URL?) {
@@ -520,7 +526,7 @@ final class EditorModel: ObservableObject {
     /// 設定に従って書き出す。
     /// - forceDialog: 設定に関わらず保存ダイアログを出す(⇧⌘E)
     func exportCurrent(forceDialog: Bool = false) {
-        guard let photo, !isExporting else { return }
+        guard let photo, !isExporting, !batchExport.isRunning else { return }
         flushSave()
 
         let prefs = AppConfigStore.shared.config.export
@@ -531,24 +537,21 @@ final class EditorModel: ObservableObject {
         }
 
         let settings = self.settings
-        let format: Exporter.Format = settings.hdr.extendedOutput ? .heifHDR : prefs.exportFormat
-        let lookName = settings.look.flatMap { engine.looks.look(id: $0.id)?.displayName }
         let sequence = prefs.nextSequence
         let job = RenderJob(photo: photo, pipeline: engine.pipeline)
+        let looks = engine.looks
         isExporting = true
 
         // 画像の組み立て(デコーダはプレビューと同じキューでしか触らない)
         renderQueue.async { [weak self] in
             let photo = job.photo
             do {
-                let image = try job.pipeline.process(photo, settings: settings, options: RenderOptions())
-                let context = FileNameTemplate.Context(
-                    sourceURL: photo.url, metadata: photo.metadata, exportDate: Date(),
-                    sequence: sequence, lookName: lookName, outputSize: image.extent.size)
-                let baseName = try template.render(context)
+                let prepared = try PreparedExport.make(
+                    photo: photo, settings: settings, pipeline: job.pipeline, looks: looks,
+                    template: template, format: prefs.exportFormat, sequence: sequence)
                 Task { @MainActor [weak self] in
-                    self?.chooseDestinationAndWrite(photo: photo, image: image, baseName: baseName,
-                                                    format: format, prefs: prefs, sequence: sequence,
+                    self?.chooseDestinationAndWrite(photo: photo, image: prepared.image, baseName: prepared.baseName,
+                                                    format: prepared.format, prefs: prefs, sequence: sequence,
                                                     forceDialog: forceDialog)
                 }
             } catch {
@@ -626,6 +629,14 @@ final class EditorModel: ObservableObject {
     }
 
     func dismissExportNotice() { lastExported = nil }
+
+    /// 一覧で選んだ写真をまとめて書き出す(BatchExportController)
+    private(set) lazy var batchExport = BatchExportController(model: self)
+
+    /// プレビューと同じ直列のキューで実行する(RAWSource に触ってよいのはこのキューだけ)
+    func enqueueRender(_ work: @escaping () -> Void) {
+        renderQueue.async(execute: work)
+    }
 
     // MARK: - AI からの操作(rawdev mcp の中継を受ける)
 

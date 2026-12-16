@@ -14,6 +14,7 @@ struct RawgenzoApp: App {
             ContentView()
                 .environmentObject(model)
                 .environmentObject(prefs)
+                .environmentObject(model.batchExport)
                 .frame(minWidth: 1100, minHeight: 700)
         }
         .commands {
@@ -53,6 +54,7 @@ struct RawgenzoApp: App {
                 Button("保存先を選んで書き出し…") { model.exportCurrent(forceDialog: true) }
                     .keyboardShortcut("e", modifiers: [.command, .shift])
                     .disabled(model.photo == nil)
+                BatchExportMenuItem(model: model, batch: model.batchExport)
             }
         }
 
