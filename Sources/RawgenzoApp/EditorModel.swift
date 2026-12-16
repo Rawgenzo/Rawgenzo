@@ -271,6 +271,10 @@ final class EditorModel: ObservableObject {
     // MARK: - フォルダとファイル
 
     func chooseFolder() {
+        afterViewUpdate { [weak self] in self?.runFolderPanel() }
+    }
+
+    private func runFolderPanel() {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
@@ -321,9 +325,8 @@ final class EditorModel: ObservableObject {
 
     /// 一覧の選び方が変わったとき、編集する写真を決めて開く(決め方は EditingPhoto)
     func selectionChanged() {
-        // GUI の更新が終わってから切り替える。onChange は SwiftUI の更新の途中で呼ばれ、そこでは保存できなかったときの
-        // ダイアログ(NSAlert.runModal)を macOS が出さずに「キャンセル」を返した(2026-12-16 の試験)
-        DispatchQueue.main.async { [weak self] in self?.applySelection() }
+        // 保存できなかったときのダイアログを出すことがあるので、GUI の更新が終わってから切り替える
+        afterViewUpdate { [weak self] in self?.applySelection() }
     }
 
     private func applySelection() {
