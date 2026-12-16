@@ -21,6 +21,10 @@ struct RawgenzoApp: App {
             CommandGroup(replacing: .appInfo) {
                 Button("Rawgenzo について") { AboutPanel.show() }
             }
+            // 「Rawgenzo ヘルプ」(押してもヘルプが無いと出るだけ)の代わりに、AI アシスタントへの頼み方を出す
+            CommandGroup(replacing: .help) {
+                AssistantGuideMenuItem()
+            }
             CommandGroup(replacing: .newItem) {
                 Button("フォルダを開く…") { model.chooseFolder() }
                     .keyboardShortcut("o")
@@ -57,6 +61,11 @@ struct RawgenzoApp: App {
                 BatchExportMenuItem(model: model, batch: model.batchExport)
             }
         }
+
+        Window("AI アシスタントに尋ねる", id: AssistantGuideView.windowID) {
+            AssistantGuideView()
+        }
+        .windowResizability(.contentSize)
 
         Settings {
             SettingsView()
