@@ -321,6 +321,12 @@ final class EditorModel: ObservableObject {
 
     /// 一覧の選び方が変わったとき、編集する写真を決めて開く(決め方は EditingPhoto)
     func selectionChanged() {
+        // GUI の更新が終わってから切り替える。onChange は SwiftUI の更新の途中で呼ばれ、そこでは保存できなかったときの
+        // ダイアログ(NSAlert.runModal)を macOS が出さずに「キャンセル」を返した(2026-12-16 の試験)
+        DispatchQueue.main.async { [weak self] in self?.applySelection() }
+    }
+
+    private func applySelection() {
         guard open(EditingPhoto.choose(selected: selection, current: photo?.url, order: files)) else {
             selection = confirmedSelection   // 切り替えを取りやめたので、一覧の選択も前に戻す(複数選択も保つ)
             return
