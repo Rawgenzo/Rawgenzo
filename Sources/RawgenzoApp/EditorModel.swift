@@ -499,17 +499,26 @@ final class EditorModel: ObservableObject {
         }
     }
 
-    func flushSave() {
+    /// 編集中の設定をサイドカーに保存する。保存できたか(保存するものが無かったときも true)を返す
+    @discardableResult
+    func flushSave() -> Bool {
         saveTask?.cancel()
-        guard let photo, photo.settings != settings else { return }
+        guard let photo, photo.settings != settings else { return true }
+        // 書けてから保存済みにする。先に photo.settings を変えると、書けなかったときも保存済みに見え、
+        // 次の保存が試されなかった(Codex の指摘。2026-12-16)
+        let saved = photo.settings
         photo.settings = settings
         do {
             try engine.save(photo)
             // 人がこの写真を変えたことを AI の操作面に記録する(AI の取り消しが人の変更を消さないように)。
             // AI の変更はここを通らない(applyAgentSettings で保存済みとして扱う)
             if agentHost.isRunning { agentHost.noteHumanChange(photo.url) }
+            return true
+        } catch {
+            photo.settings = saved
+            errorMessage = "設定を保存できません: \(error.localizedDescription)"
+            return false
         }
-        catch { errorMessage = "設定を保存できません: \(error.localizedDescription)" }
     }
 
     func resetAll() {

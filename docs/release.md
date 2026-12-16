@@ -38,6 +38,9 @@
    背景やアイコンの絵は `Resources/DMG/*.svg` が元で、直したら `scripts/make_dmg_art.sh` で画像を作り直してコミットする。
    公証は数分かかる。終わると `build/Rawgenzo-<版>.dmg` と、その SHA-256 が表示される。
    Apple に送らずに署名までを試すときは `--no-notarize` を付ける。
+   アプリの「アップデートを確認…」(0.4.0 から)は、最新のリリース(下書きと pre-release を除く)のタグ `v<版>` と、その中の
+   `Rawgenzo-<版>.dmg` と、GitHub が付ける SHA-256 の digest を読み、DMG と中のアプリ・rawdev が `FJYY683YHH` の Developer ID で
+   署名されていること、DMG が公証されていることを確かめる。タグと DMG の名前はこの形のまま変えない。リリースの本文は、アプリにそのまま出る。
 5. **タグを付けて push する。** タグは DMG を作ったコミットに付ける。
    ```sh
    git tag -a v<版> -m "Rawgenzo <版>"
