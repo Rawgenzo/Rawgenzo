@@ -17,6 +17,7 @@ final class AssistantGuideTests: XCTestCase {
         XCTAssertEqual(AssistantGuide.ref(version: "0.3.0-beta", released: true), "main")
         XCTAssertEqual(AssistantGuide.ref(version: "0.+3.0", released: true), "main")
         XCTAssertEqual(AssistantGuide.ref(version: "1..0", released: true), "main")
+        XCTAssertEqual(AssistantGuide.ref(version: "0.99999999999999999999.0", released: true), "main")
         XCTAssertEqual(AssistantGuide.ref(version: nil, released: true), "main")
     }
 

@@ -38,7 +38,9 @@ public enum AssistantGuide {
     private static func numbers(_ version: String) -> [Int]? {
         let parts = version.split(separator: ".", omittingEmptySubsequences: false)
         guard !parts.isEmpty, parts.allSatisfy({ !$0.isEmpty && $0.allSatisfy(\.isASCIIDigit) }) else { return nil }
-        return parts.compactMap { Int($0) }
+        let values = parts.compactMap { Int($0) }
+        // Int に収まらない桁は compactMap で落ちるので、数が減ったら読めないものとして扱う
+        return values.count == parts.count ? values : nil
     }
 }
 
