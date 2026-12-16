@@ -6,7 +6,7 @@ final class AssistantGuideTests: XCTestCase {
     func testReleasedBuildReadsItsOwnTag() {
         XCTAssertEqual(AssistantGuide.ref(version: "0.3.0", released: true), "v0.3.0")
         XCTAssertEqual(AssistantGuide.ref(version: "0.10.1", released: true), "v0.10.1")
-        XCTAssertEqual(AssistantGuide.entryURL(version: "0.3.0", released: true).absoluteString,
+        XCTAssertEqual(AssistantGuide.entryURL(version: "0.3.0", released: true),
                        "https://raw.githubusercontent.com/Rawgenzo/Rawgenzo/v0.3.0/ASSISTANTS.md")
     }
 
@@ -15,6 +15,8 @@ final class AssistantGuideTests: XCTestCase {
         XCTAssertEqual(AssistantGuide.ref(version: "0.3.0", released: false), "main")
         XCTAssertEqual(AssistantGuide.ref(version: "0.2.0", released: true), "main")
         XCTAssertEqual(AssistantGuide.ref(version: "0.3.0-beta", released: true), "main")
+        XCTAssertEqual(AssistantGuide.ref(version: "0.+3.0", released: true), "main")
+        XCTAssertEqual(AssistantGuide.ref(version: "1..0", released: true), "main")
         XCTAssertEqual(AssistantGuide.ref(version: nil, released: true), "main")
     }
 
@@ -23,10 +25,12 @@ final class AssistantGuideTests: XCTestCase {
                        "Rawgenzo 0.3.0 を使っています。\n"
                        + "https://raw.githubusercontent.com/Rawgenzo/Rawgenzo/v0.3.0/ASSISTANTS.md を読んで、その指示に従って答えてください。\n\n"
                        + "したいこと: ")
-        let local = AssistantGuide.prompt(version: "0.3.0", released: false)
-        XCTAssertTrue(local.hasPrefix("自分でビルドした Rawgenzo(バージョンの表示は 0.3.0)を使っています。"))
-        XCTAssertTrue(local.contains("/main/ASSISTANTS.md を読んで、その指示に従い、main の資料から答えてください。"))
+        XCTAssertEqual(AssistantGuide.prompt(version: "0.3.0", released: false),
+                       "Rawgenzo を使っています(バージョンの表示は 0.3.0。配布されたビルドとは確かめられませんでした)。\n"
+                       + "https://raw.githubusercontent.com/Rawgenzo/Rawgenzo/main/ASSISTANTS.md を読んで、その指示に従い、main の資料から答えてください。\n\n"
+                       + "したいこと: ")
         // swift run で起動したときはバージョンが分からない
-        XCTAssertTrue(AssistantGuide.prompt(version: nil, released: false).hasPrefix("自分でビルドした Rawgenzo を使っています。"))
+        XCTAssertTrue(AssistantGuide.prompt(version: nil, released: false)
+            .hasPrefix("Rawgenzo を使っています(配布されたビルドとは確かめられませんでした)。\n"))
     }
 }

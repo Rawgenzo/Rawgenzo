@@ -18,9 +18,9 @@ Rawgenzo の入口 [ASSISTANTS.md](../ASSISTANTS.md) が仕様を満たしてい
 | たどった例 1（ふつうの操作） | たどれた | 「選んだ写真をまとめて書き出したい」→ 5 章の索引 →「一覧で 2 枚以上選び、ファイル › 選択した N 枚を書き出す…（⌥⌘E）」→ `README.md` の「まとめて書き出す」 |
 | たどった例 2（条件を満たさずにできない操作） | たどれた | 「1 枚だけ選んで ⌥⌘E が押せない」→ 4 章（2 枚以上で押せる、書き出しの途中は押せない）→ ソース `Sources/RawgenzoApp/BatchExportController.swift` 135 行の `.disabled(model.selection.count < 2 \|\| batch.isRunning \|\| model.isExporting)`。開いている 1 枚は「ファイル › 書き出し」（⌘E）で書き出せると案内できる |
 | 満たした推奨の要件 | R1、R2、R5、R6、R8、R9 | R2: ソース、入口、資料が同じリポジトリにある。R5: `ASSISTANTS.md` の 2 章の 4（文面で `Sources/` を検索する）。R6: 4 章。R8: 3 章。R1 と R9 は下の行 |
-| R1 頼み方の文面を取り出す操作の手順と、文面を作るソースの位置 | 満たす | 「ヘルプ › AI アシスタントに尋ねる…」→「文面をコピー」。文面は `Sources/RAWCore/Config/AssistantGuide.swift`（テスト `Tests/RAWCoreTests/AssistantGuideTests.swift`）、GUI は `Sources/RawgenzoApp/AssistantGuideView.swift`。Developer ID で署名したビルドはタグ、ほかは main を指す |
-| R9 たどった機能（名前、入ったバージョン、根拠の URL） | 満たす | まとめて書き出す（0.3.0）。`https://raw.githubusercontent.com/Rawgenzo/Rawgenzo/v0.3.0/README.md` の「まとめて書き出す」（公開後に確かめる） |
-| R10 を当てはめない場合の理由 | 当てはめない | Rawgenzo は利用者の秘密を保管せず、秘密を含みうるデータ（通信の記録、鍵、ログ）も作らない。扱うのは RAW ファイル、現像設定、書き出した画像だけで、パスワードや鍵を入力する欄が無い |
+| R1 頼み方の文面を取り出す操作の手順と、文面を作るソースの位置 | 満たす | 「ヘルプ › AI アシスタントに尋ねる…」→「文面をコピー」。文面は `Sources/RAWCore/Config/AssistantGuide.swift`（テスト `Tests/RAWCoreTests/AssistantGuideTests.swift`）、GUI は `Sources/RawgenzoApp/AssistantGuideView.swift`。作者のチーム（FJYY683YHH）の Developer ID で署名した 0.3.0 以降のビルドはタグを、ほかのビルドは main を指す |
+| R9 たどった機能（名前、入ったバージョン、根拠の URL） | 満たす（リリースの説明は公開後に確かめる） | まとめて書き出す（0.3.0）。入口の 1 章が示すリリースの説明 `https://github.com/Rawgenzo/Rawgenzo/releases/tag/v0.3.0` に書く（公開後に確かめる）。タグ `v0.2.0` の `README.md` には「まとめて書き出す」の節が無く（`git show v0.2.0:README.md` で確かめた）、`v0.3.0` で初めて入る |
+| R10 を当てはめない場合の理由 | 当てはめない | Rawgenzo は利用者の秘密を保管せず、パスワードや鍵を入力する欄も無い。扱うのは RAW ファイル、現像設定、書き出した画像である。利用者が `rawdev mcp --log` を付けたときだけ道具の呼び出しの記録が作られるが、中身は写真のパス、道具の名前、時間、データの量で、パスワードや鍵は入らない |
 
 ## 公開したあとに足す確認
 

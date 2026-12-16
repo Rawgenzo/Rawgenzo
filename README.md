@@ -13,7 +13,8 @@ Rawgenzo には、通読するマニュアルがありません。使い方は�
 
 アプリを使わずに尋ねるときは、次の 3 つを AI アシスタントに渡します。
 
-- 入口の URL: `https://raw.githubusercontent.com/Rawgenzo/Rawgenzo/v<バージョン>/ASSISTANTS.md`(バージョンは「Rawgenzo › Rawgenzo について」に出ます)
+- 入口の URL: `https://raw.githubusercontent.com/Rawgenzo/Rawgenzo/v<バージョン>/ASSISTANTS.md`(バージョンは「Rawgenzo › Rawgenzo について」に出ます)。
+  0.3.0 より前のバージョンと、自分でソースからビルドしたものは `https://raw.githubusercontent.com/Rawgenzo/Rawgenzo/main/ASSISTANTS.md`
 - 使っているバージョン
 - したいこと
 
