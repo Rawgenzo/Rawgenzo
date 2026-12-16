@@ -3,7 +3,7 @@
 Rawgenzo の入口 [ASSISTANTS.md](../ASSISTANTS.md) が仕様を満たしているかを、作者が確かめた記録です。
 
 - 仕様: ASSISTANTS.md 仕様 1.0（`https://github.com/izawa/assistants.md/blob/v1.0/SPEC.ja.md`）
-- 製品のバージョン: 0.4.0
+- 製品のバージョン: 0.4.1
 - 対象の範囲: GUI（表示は日本語）と、コマンドラインツール `rawdev`。`rawdev mcp` が提供する MCP の道具は対象の外
 - 確かめた日: 2026-12-16
 
@@ -19,18 +19,18 @@ Rawgenzo の入口 [ASSISTANTS.md](../ASSISTANTS.md) が仕様を満たしてい
 | たどった例 2（条件を満たさずにできない操作） | たどれた | 「1 枚だけ選んで ⌥⌘E が押せない」→ 4 章（2 枚以上で押せる、書き出しの途中は押せない）→ ソース `Sources/RawgenzoApp/BatchExportController.swift` 135 行の `.disabled(model.selection.count < 2 \|\| batch.isRunning \|\| model.isExporting)`。開いている 1 枚は「ファイル › 書き出し」（⌘E）で書き出せると案内できる |
 | 満たした推奨の要件 | R1、R2、R5、R6、R8、R9（R1 と R9 は公開後の確認を残す） | R2: ソース、入口、資料が同じリポジトリにある。R5: `ASSISTANTS.md` の 2 章の 4（文面で `Sources/` を検索する）。R6: 4 章。R8: 3 章。R1 と R9 は下の行 |
 | R1 頼み方の文面を取り出す操作の手順と、文面を作るソースの位置 | 満たす | 「ヘルプ › AI アシスタントに尋ねる…」→「文面をコピー」。文面は `Sources/RAWCore/Config/AssistantGuide.swift`（テスト `Tests/RAWCoreTests/AssistantGuideTests.swift`）、GUI は `Sources/RawgenzoApp/AssistantGuideView.swift`。作者のチーム（FJYY683YHH）の Developer ID で署名した 0.3.0 以降のビルドはタグを、ほかのビルドは main を指す |
-| R9 たどった機能（名前、入ったバージョン、根拠の URL） | 公開後に確かめる | アップデートを確認（0.4.0）。入口の 1 章が示すリリースの説明 `https://github.com/Rawgenzo/Rawgenzo/releases/tag/v0.4.0` に書く（公開後に確かめる）。タグ `v0.3.0` の `README.md` には「新しいバージョンに更新する」の節が無く、`v0.4.0` で初めて入る |
+| R9 たどった機能（名前、入ったバージョン、根拠の URL） | 満たす | アップデートを確認（0.4.0）。入口の 1 章が示すリリースの説明 `https://github.com/Rawgenzo/Rawgenzo/releases/tag/v0.4.0` の「変わったこと」に書かれている（2026-12-16 に確かめた）。タグ `v0.3.0` の `README.md` には「新しいバージョンに更新する」の節が無く、`v0.4.0` で初めて入る |
 | R10 を当てはめない場合の理由 | 当てはめない | Rawgenzo は利用者の秘密を保管せず、パスワードや鍵を入力する欄も無い。扱うのは RAW ファイル、現像設定、書き出した画像である。利用者が `rawdev mcp --log` を付けたときだけ道具の呼び出しの記録が作られるが、中身は道具の名前、時間、データの量、AI が渡した引数（写真の ID やパス、現像設定の値）と結果の要約で、パスワードや鍵は入らない（Rawgenzo の道具に、それらを受け取る引数が無い） |
 
 ## 公開したあとに足す確認
 
 - 最新の記録の場所: `https://github.com/Rawgenzo/Rawgenzo/blob/main/docs/assistants-self-check.md`
 
-0.3.0 を公開したあとの確認（2026-12-16、M2・R1・R9 とも確かめた）は、コミット 3a55a38 のこの記録にあります。
+0.4.0 を公開したあとの確認（2026-12-16、M2・R1・R9 とも確かめた）は、コミット 5046d50 のこの記録にあります。
 
 | 確かめること | 確かめた日 | 結果 |
 |---|---|---|
-| M2 公開したバージョンの入口を取れる。入口に示した方法で、対象の資料を取れる | 2026-12-16 | 取れた。`https://raw.githubusercontent.com/Rawgenzo/Rawgenzo/v0.4.0/<パス>` で、入口・`README.md`・`docs/assistants-self-check.md`・`Sources/rawdev/main.swift`・`Sources/RAWCore/Model/ParameterCatalog.swift`・入口が挙げた docs の 5 件が、すべて 200 を返した |
-| R1 確かめたバージョンの配布物で取り出した文面 | 2026-12-16 | GitHub のリリースからダウンロードし直した `Rawgenzo-0.4.0.dmg` のアプリで、「ヘルプ › AI アシスタントに尋ねる…」に「Rawgenzo 0.4.0 を使っています。」「https://raw.githubusercontent.com/Rawgenzo/Rawgenzo/v0.4.0/ASSISTANTS.md を読んで、その指示に従って答えてください。」「したいこと: 」が出た（作者が GUI で確かめた） |
-| R9 入口が示すリリースの説明で、たどった機能が入ったバージョンを確かめられる | 2026-12-16 | `https://github.com/Rawgenzo/Rawgenzo/releases/tag/v0.4.0` の「変わったこと」に、「アップデートを確認…」が書かれている |
+| M2 公開したバージョンの入口を取れる。入口に示した方法で、対象の資料を取れる | 公開後に確かめる | |
+| R1 確かめたバージョンの配布物で取り出した文面 | 公開後に確かめる | |
+| R9 入口が示すリリースの説明で、たどった機能が入ったバージョンを確かめられる | 公開後に確かめる | |
 | AI に答えさせた評価 | | 行っていない（任意） |
