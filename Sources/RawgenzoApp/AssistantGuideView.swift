@@ -45,7 +45,13 @@ struct AssistantGuideView: View {
         }
         .padding(20)
         .frame(width: 520)
-        .onDisappear { copied = false }
+        // 閉じたときに消すのではなく、時間で消す。Window を閉じても onDisappear は呼ばれず、
+        // 開き直すと「コピーしました」が残っていた(2026-12-16、オーナーが確認)
+        .task(id: copied) {
+            guard copied else { return }
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            copied = false
+        }
     }
 
     /// 配布したビルドか(作者の Developer ID で署名してある)。アドホック署名や swift run のビルドは false
