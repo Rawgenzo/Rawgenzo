@@ -21,10 +21,10 @@ Rawgenzo には、通読するマニュアルがありません。使い方は�
 AI アシスタントは、入口の [ASSISTANTS.md](ASSISTANTS.md) の指示に従い、そのバージョンの資料を読んで答えます。
 Web のページを読める AI アシスタントで使ってください。
 
-このプロジェクトは、ASSISTANTS.md 仕様 1.0(`https://github.com/izawa/assistants.md/blob/v1.0/SPEC.ja.md`)に準拠しています。
-作者がバージョン 0.4.1 の GUI(日本語の表示)とコマンドラインツール `rawdev` を対象に確かめました。
+このプロジェクトは、ASSISTANTS.md 仕様 1.1(`https://github.com/izawa/assistants.md/blob/v1.1/SPEC.ja.md`)に準拠しています。
+作者がバージョン 0.4.2 の GUI(日本語の表示)とコマンドラインツール `rawdev` を対象に確かめました。
 入口は `https://raw.githubusercontent.com/Rawgenzo/Rawgenzo/main/ASSISTANTS.md`、確かめた記録は [docs/assistants-self-check.md](docs/assistants-self-check.md) です。
-推奨の要件のうち R1・R2・R5・R6・R8・R9 を満たしています。
+推奨の要件のうち R1・R2・R5・R6・R8・R9 を満たしています。R1 の配布物での確認は、公開したあとに記録に足します。
 
 ## 特徴
 
